@@ -13,8 +13,17 @@ You are helping the user clean up their Windows desktop. Follow these steps prec
 
 ## Desktop paths
 
+At the very start of the session, resolve both desktop paths dynamically:
+
+```powershell
+$desktopPath = [Environment]::GetFolderPath('Desktop')
+$publicDesktop = 'C:\Users\Public\Desktop'
+```
+
+`[Environment]::GetFolderPath('Desktop')` automatically returns the correct path whether the desktop is a standard local folder or redirected to OneDrive.
+
 Always check **both** locations:
-- **User desktop:** `C:\Users\zheny\OneDrive\Desktop`
+- **User desktop:** resolved dynamically (handles OneDrive-redirected desktops)
 - **Public desktop:** `C:\Users\Public\Desktop`
 
 ---
@@ -24,16 +33,19 @@ Always check **both** locations:
 Delete every `.lnk` and `.url` file from both desktop paths. Do not ask for confirmation — the user never uses shortcuts and always opens apps via search.
 
 ```powershell
+$desktopPath = [Environment]::GetFolderPath('Desktop')
+$publicDesktop = 'C:\Users\Public\Desktop'
+
 # User desktop
-Get-ChildItem "C:\Users\zheny\OneDrive\Desktop" -Filter "*.lnk" | Remove-Item -Force -ErrorAction SilentlyContinue
-Get-ChildItem "C:\Users\zheny\OneDrive\Desktop" -Filter "*.url" | Remove-Item -Force -ErrorAction SilentlyContinue
+Get-ChildItem $desktopPath -Filter "*.lnk" | Remove-Item -Force -ErrorAction SilentlyContinue
+Get-ChildItem $desktopPath -Filter "*.url" | Remove-Item -Force -ErrorAction SilentlyContinue
 
 # Public desktop (may require admin)
-Get-ChildItem "C:\Users\Public\Desktop" -Filter "*.lnk" | Remove-Item -Force -ErrorAction SilentlyContinue
-Get-ChildItem "C:\Users\Public\Desktop" -Filter "*.url" | Remove-Item -Force -ErrorAction SilentlyContinue
+Get-ChildItem $publicDesktop -Filter "*.lnk" | Remove-Item -Force -ErrorAction SilentlyContinue
+Get-ChildItem $publicDesktop -Filter "*.url" | Remove-Item -Force -ErrorAction SilentlyContinue
 ```
 
-Count how many were removed from each location. If `C:\Users\Public\Desktop` returns "Access Denied", note it and inform the user at the end that they need to relaunch Warp as Administrator to remove those too.
+Count how many were removed from each location. If `C:\Users\Public\Desktop` returns "Access Denied", note it and inform the user at the end that they need to relaunch their terminal as Administrator to remove those too.
 
 Report the total removed once, briefly:
 > Removed X shortcuts (Y from user desktop, Z from Public desktop).
@@ -75,7 +87,7 @@ Assign each item to a category based on these rules:
 Before moving anything, check for sensitive items and warn the user:
 - Files matching `*pass*`, `*password*`, `*credential*`, `*secret*` → warn that the file may contain credentials, ask if they want to proceed moving it
 - Files matching `*.p12`, `*.pfx`, `*.cer` → warn that this is a digital certificate
-- A folder named `projects` that is the active working directory → warn it cannot be moved while in use
+- Any folder that appears to be an active working directory (contains `.git`, `.claude`, or `node_modules`) → warn it may be in use, ask before moving
 
 ### Create folders and move
 
@@ -127,7 +139,7 @@ Print the list in this format for each non-empty category:
 Rules for the **Description** column:
 - 2–8 words describing what the file likely is
 - If the name is self-explanatory (e.g. `resume.pdf`), keep it short
-- If the name is cryptic (e.g. `final-anal.pdf`, `loxxx.pdf`), read a few bytes or infer from context
+- If the name is cryptic, read a few bytes or infer from context
 - Flag sensitive files inline: ⚠️ may contain credentials / ⚠️ digital certificate
 
 Number items **sequentially** across all categories (1, 2, 3...) so the user can easily reference them.
@@ -171,6 +183,6 @@ On cancellation (`no`, `n`, `none`, or anything else):
 
 - Never touch `desktop.ini` under any circumstances
 - Never delete or move category folders starting with `_` (they are managed by this skill)
-- The `projects` folder at `C:\Users\zheny\OneDrive\Desktop\projects` may be the active Claude Code working directory — if it cannot be moved, skip it and warn the user
-- If Public Desktop shortcuts cannot be deleted due to permissions, always end with: _"To remove Public Desktop shortcuts, relaunch Warp (or your terminal) as Administrator."_
+- If a folder cannot be moved (access denied or in use), skip it silently and report it in the summary
+- If Public Desktop shortcuts cannot be deleted due to permissions, always end with: _"To remove Public Desktop shortcuts, relaunch your terminal as Administrator."_
 - Prefer PowerShell over bash for all file operations on Windows
