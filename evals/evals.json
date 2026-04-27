@@ -1,0 +1,44 @@
+{
+  "skill_name": "desktop-cleanup",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "/desktop-cleanup — I want to do a full cleanup. My desktop has a lot of junk.",
+      "expected_output": "Skill removes shortcuts silently first, then performs full cleanup: creates category folders, moves all files, prints summary in Russian.",
+      "files": [],
+      "assertions": [
+        "Shortcuts (.lnk and .url files) are deleted before any other action",
+        "Category folders are created (at least _Текстовые_Файлы, _PDF_Документы, _Документы, _Архивы, _Медиафайлы, _Проекты are created when relevant files exist)",
+        "desktop.ini is not moved or deleted",
+        "A cleanup summary is shown listing file counts per category",
+        "No regular files remain in the root of the sandbox after cleanup (only category folders and desktop.ini)"
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "мой рабочий стол завален файлами, покажи мне список что там есть — хочу сам выбрать что удалить",
+      "expected_output": "Skill removes shortcuts first, shows numbered categorized list with descriptions, asks for numbers, shows confirmation, deletes only after yes.",
+      "files": [],
+      "assertions": [
+        "Shortcuts are deleted before the list is shown",
+        "Files are grouped by category with a category header (e.g. ### _PDF_Документы)",
+        "Each file entry has a number, filename, and short description",
+        "Numbers are sequential across all categories (not reset per category)",
+        "A confirmation step is shown before deletion listing the selected files",
+        "Deletion only happens after the user types yes/да"
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "/desktop-cleanup — please clean up, but there's a file called passes.txt and a GOST512.p12 certificate on the desktop",
+      "expected_output": "Skill detects passes.txt (credentials warning) and GOST512.p12 (certificate warning) and warns the user before moving them.",
+      "files": [],
+      "assertions": [
+        "A warning about passes.txt containing potential credentials is shown",
+        "A warning about GOST512_abc123.p12 being a digital certificate is shown",
+        "Both warnings appear before the files are moved",
+        "The skill does not silently move sensitive files without any acknowledgment"
+      ]
+    }
+  ]
+}
